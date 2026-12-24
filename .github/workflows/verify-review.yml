@@ -37,6 +37,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           ref: ${{ matrix.ref }}
+          fetch-depth: 2
 
       - name: Rust toolchain and Linux deps
         if: ${{ matrix.kind == 'lens' || matrix.kind == 'rs-sdk' }}
@@ -104,8 +105,8 @@ jobs:
             git commit -m "style: ruff format"
             git push origin "HEAD:${{ matrix.ref }}"
           fi
-          uvx ruff format --check src tests
-          uvx ruff check src tests
+          uvx ruff format --check ${{ matrix.files }}
+          uvx ruff check ${{ matrix.files }}
           uvx mypy src
           uv run --locked pytest -q
 
