@@ -1,0 +1,33 @@
+name: Verify PR 689 changelog
+
+on:
+  push:
+    branches:
+      - verify/cl-check
+  workflow_dispatch:
+
+jobs:
+  changelog-check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Validate #689 changelog diff against 8ffff974
+        shell: bash
+        run: |
+          set -euo pipefail
+          NEW_PARENT="8ffff974f79b92a3512482edd5f437347703fa4d"
+          SCRIPT="$GITHUB_WORKSPACE/tools/build/changelog.ts"
+          mkdir -p /tmp/clrepo/app/tern
+          cd /tmp/clrepo
+          git init -q .
+          git remote add origin https://github.com/stencil-hq/tern
+          git fetch -q --depth=1 origin "$NEW_PARENT"
+          git fetch -q --depth=1 origin "refs/pull/689/head:refs/remotes/pr/689"
+          git show "refs/remotes/pr/689:app/tern/CHANGELOG.md" > app/tern/CHANGELOG.md
+          git add app/tern/CHANGELOG.md
+          git diff --cached --stat "$NEW_PARENT" -- app/tern/CHANGELOG.md
+          bun "$SCRIPT" fix --check --since "$NEW_PARENT" app/tern/CHANGELOG.md
