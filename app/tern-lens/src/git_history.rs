@@ -869,7 +869,7 @@ impl LogView<'_> {
 			.iter()
 			.enumerate()
 			.map(move |(i, entry)| match updated {
-				Some((at, _)) if *at == i => entry,
+				Some((at, u)) if *at == i => u,
 				_ => entry,
 			});
 		let extra = self.overlay.into_iter().flat_map(|o| o.extra.iter());
@@ -1173,7 +1173,7 @@ fn path_span(path: &str, cwd: Option<&Path>) -> Span {
 /// A `--name-status` line (`M  path`, `R100  old  new`; the tabs arrive as
 /// spaces) as a list item with its status letter.
 fn name_status(line: &str, cwd: Option<&Path>) -> Option<Item> {
-	let (status, paths) = line.split_once(char::is_whitespace)?;
+	let (status, rest) = line.split_once(char::is_whitespace)?;
 	let letter = status.chars().next()?;
 	if !"ACDMRTUXB".contains(letter) || !status[1..].bytes().all(|b| b.is_ascii_digit()) {
 		return None;
@@ -1185,14 +1185,18 @@ fn name_status(line: &str, cwd: Option<&Path>) -> Option<Item> {
 		'U' => "warning",
 		_ => "accent",
 	};
-	let paths = paths.trim();
+	let paths_offset = (line.len() - rest.len()) + (rest.len() - rest.trim_start().len());
+	let paths = rest.trim();
 	let path = match letter {
 		'R' | 'C' if paths.contains('"') => git_tree::renamed(paths, " ").0,
-		'R' | 'C' => paths
-			.rsplit(char::is_whitespace)
-			.next()
-			.unwrap_or(paths)
-			.to_owned(),
+		'R' | 'C' => {
+			let to = if let Some((_, to)) = paths.rsplit_once('\t') {
+				to.trim_start()
+			} else {
+				rename_tab_gap(paths, paths_offset)
+			};
+			git_tree::unquote(to)
+		},
 		_ => git_tree::unquote(paths),
 	};
 	Some(Item {
@@ -1200,6 +1204,94 @@ fn name_status(line: &str, cwd: Option<&Path>) -> Option<Item> {
 		value: vec![span(letter.to_string(), tone)],
 		..Item::default()
 	})
+}
+
+/// Destination of an unquoted rename/copy pair whose separating tabs the
+/// screen expanded to spaces. A screen tab can only be a 1–8 cell run ending
+/// on a multiple-of-8 display column (`xutf::width_char`), so only those space
+/// runs can separate source from destination. Each candidate run is scored on
+/// its width, how many words follow it and their `/` and file extensions,
+/// spacing in the last path segment before it, and whether another candidate
+/// of at least its width follows (ties go to the later gap). A candidate must
+/// reach -10 to override the last word; otherwise the last word stands, so
+/// single-word destinations are not cut off a source that contains spaces.
+fn rename_tab_gap(paths: &str, paths_offset: usize) -> &str {
+	let base_to = paths.rsplit(char::is_whitespace).next().unwrap_or(paths);
+	let mut runs: Vec<(usize, usize, usize)> = Vec::new();
+	let mut col = paths_offset;
+	let mut iter = paths.char_indices().peekable();
+	while let Some((i, ch)) = iter.next() {
+		if ch != ' ' {
+			col += xutf::width_char(ch);
+			continue;
+		}
+		let start = i;
+		let mut end = i + 1;
+		while let Some(&(j, ' ')) = iter.peek() {
+			end = j + 1;
+			iter.next();
+		}
+		let rw = end - start;
+		col += rw;
+		if col % 8 == 0 && rw <= 8 {
+			runs.push((start, end, rw));
+		}
+	}
+	let mut best: Option<(i32, usize)> = None;
+	for (idx, &(start, end, rw)) in runs.iter().enumerate() {
+		let tail = &paths[end..];
+		let src_part = &paths[..start];
+		let src_last = src_part.rsplit(' ').next().unwrap_or(src_part);
+		let last_seg = src_part.rsplit('/').next().unwrap_or(src_part);
+		let words: Vec<&str> = tail.split_whitespace().collect();
+		let tw = words.len();
+		let dst_tok = words.first().copied().unwrap_or("");
+		let bare = !dst_tok.contains('/') && !dst_tok.contains('.');
+		let slash_words = tail.split(' ').filter(|w| w.contains('/')).count();
+		let src_no_space = !src_part.contains(' ');
+		let mut wider_later = false;
+		let mut at_least_later = false;
+		for &(_, _, rw2) in &runs[idx + 1..] {
+			wider_later |= rw2 > rw;
+			at_least_later |= rw2 >= rw;
+		}
+		let score = 5 * rw as i32
+			- 6 * i32::from(rw >= 2)
+			- 5 * i32::from(rw >= 3)
+			+ 11 * i32::from(rw >= 4)
+			+ 8 * i32::from(tw == 1)
+			- 5 * i32::from(tw == 2)
+			- 8 * i32::from(tw >= 3)
+			- 2 * i32::from(dst_tok.contains('/'))
+			- 6 * i32::from(has_file_ext(dst_tok))
+			- 2 * i32::from(bare)
+			- 2 * i32::from(src_no_space)
+			- 4 * i32::from(last_seg.contains(' ') && src_part.contains('/'))
+			+ i32::from(slash_words >= 2)
+			+ 2 * i32::from(has_file_ext(src_last))
+			+ 2 * i32::from(!wider_later)
+			- 15 * i32::from(at_least_later)
+			- 11 * i32::from(tw >= 5)
+			- i32::from(src_no_space && rw >= 2);
+		if score >= -10 && best.is_none_or(|(prev, _)| score >= prev) {
+			best = Some((score, end));
+		}
+	}
+	match best {
+		Some((_, end)) => &paths[end..],
+		None => base_to,
+	}
+}
+
+fn has_file_ext(part: &str) -> bool {
+	let name = part.rsplit('/').next().unwrap_or(part);
+	if name.len() < 3 {
+		return false;
+	}
+	let Some((stem, ext)) = name.rsplit_once('.') else {
+		return false;
+	};
+	!stem.is_empty() && !ext.is_empty() && !ext.contains(' ')
 }
 
 /// A `--stat` (` path | 12 +++--`) or `--numstat` (`12  3  path`, exact counts)
@@ -1426,6 +1518,119 @@ struct BlameLine<'a> {
 	code:     &'a str,
 }
 
+fn all_digits(b: &[u8]) -> bool {
+	!b.is_empty() && b.iter().all(u8::is_ascii_digit)
+}
+
+fn is_tz(b: &[u8]) -> bool {
+	(b.len() == 5 && matches!(b[0], b'+' | b'-') && all_digits(&b[1..]))
+		|| (b.len() == 6
+			&& matches!(b[0], b'+' | b'-')
+			&& all_digits(&b[1..3])
+			&& b[3] == b':'
+			&& all_digits(&b[4..6]))
+}
+
+fn is_clock(b: &[u8]) -> bool {
+	b.len() == 8
+		&& b[2] == b':'
+		&& b[5] == b':'
+		&& all_digits(&b[..2])
+		&& all_digits(&b[3..5])
+		&& all_digits(&b[6..8])
+}
+
+/// `Thu Dec 24 16:51:31 2026` with optional zone (`--date=default` / `local`).
+fn is_ctime(s: &str) -> bool {
+	let mut it = s.split(' ');
+	let (Some(wd), Some(mon), Some(day), Some(cl), Some(year), z) =
+		(it.next(), it.next(), it.next(), it.next(), it.next(), it.next())
+	else {
+		return false;
+	};
+	if it.next().is_some()
+		|| wd.len() != 3
+		|| !wd.bytes().all(|b| b.is_ascii_alphabetic())
+		|| mon.len() != 3
+		|| !mon.bytes().all(|b| b.is_ascii_alphabetic())
+		|| !(1..=2).contains(&day.len())
+		|| !all_digits(day.as_bytes())
+		|| !is_clock(cl.as_bytes())
+		|| year.len() != 4
+		|| !all_digits(year.as_bytes())
+	{
+		return false;
+	}
+	z.is_none_or(|z| is_tz(z.as_bytes()))
+}
+
+/// A whole git blame date field (`--date=` iso/default including `YYYY/MM/DD`,
+/// short, raw, unix, ctime, relative including multi-unit `1 year, 2 months
+/// ago`, or rfc).
+fn is_blame_date(s: &str) -> bool {
+	let b = s.as_bytes();
+	let iso_day = b.len() >= 10
+		&& b[4] == b[7]
+		&& matches!(b[4], b'-' | b'/')
+		&& all_digits(&b[..4])
+		&& all_digits(&b[5..7])
+		&& all_digits(&b[8..10]);
+	if iso_day {
+		if b.len() == 10 {
+			return true;
+		}
+		if b[10] == b' ' {
+			let rest = &b[11..];
+			return is_clock(rest)
+				|| (rest.len() == 14 && is_clock(&rest[..8]) && rest[8] == b' ' && is_tz(&rest[9..]));
+		}
+		if b[10] == b'T' {
+			let rest = &b[11..];
+			return is_clock(rest) || (rest.len() > 8 && is_clock(&rest[..8]) && is_tz(&rest[8..]));
+		}
+		return false;
+	}
+	if let Some(rel) = s.strip_suffix(" ago") {
+		return rel.split(", ").all(|part| {
+			part.split_once(' ').is_some_and(|(n, unit)| {
+				all_digits(n.as_bytes())
+					&& !unit.is_empty()
+					&& unit.bytes().all(|b| b.is_ascii_alphabetic())
+			})
+		});
+	}
+	if is_ctime(s) || all_digits(b) {
+		return true;
+	}
+	if let Some((n, z)) = s.split_once(' ')
+		&& all_digits(n.as_bytes())
+		&& is_tz(z.as_bytes())
+	{
+		return true;
+	}
+	// `--date=rfc`: `Thu, 24 Dec 2026 15:27:07 +0800`.
+	if let Some((day_name, rest)) = s.split_once(", ")
+		&& day_name.len() == 3
+		&& day_name.bytes().all(|b| b.is_ascii_alphabetic())
+	{
+		let mut it = rest.split(' ');
+		if let (Some(d), Some(m), Some(y), Some(cl), Some(z)) =
+			(it.next(), it.next(), it.next(), it.next(), it.next())
+		{
+			return it.next().is_none()
+				&& (1..=2).contains(&d.len())
+				&& all_digits(d.as_bytes())
+				&& m.len() == 3
+				&& m.bytes().all(|b| b.is_ascii_alphabetic())
+				&& y.len() == 4
+				&& all_digits(y.as_bytes())
+				&& is_clock(cl.as_bytes())
+				&& is_tz(z.as_bytes());
+		}
+	}
+	false
+}
+
 impl<'a> BlameLine<'a> {
 	/// Reads a blame line, or `None` when `text` isn't one.
 	fn parse(text: &'a str) -> Option<Self> {
@@ -1447,7 +1652,14 @@ impl<'a> BlameLine<'a> {
 		};
 		let (author, date) = meta
 			.match_indices(' ')
-			.find(|(i, _)| meta[i + 1..].starts_with(|c: char| c.is_ascii_digit()))
+			.find(|(i, _)| is_blame_date(&meta[i + 1..]))
+			// Custom `--date=format:` / `--date=human` shapes outside `is_blame_date`
+			// keep the previous first-space-before-a-digit boundary.
+			.or_else(|| {
+				meta
+					.match_indices(' ')
+					.find(|(i, _)| meta[i + 1..].starts_with(|c: char| c.is_ascii_digit()))
+			})
 			.map_or((meta, ""), |(i, _)| (meta[..i].trim_end(), &meta[i + 1..]));
 		Some(Self {
 			sha,
@@ -2364,9 +2576,518 @@ mod tests {
 		h.tail(vec![lines[1].clone()]);
 		assert!(!h.dirty());
 	}
+
+	#[test]
+	fn live_log_view_substitutes_tail_continuation() {
+		let commit1 = "commit 2222222222222222222222222222222222222222\nAuthor: A <a@b.c>\nDate:   \
+		               Mon Dec 21 10:00:00 2026 +0000\n\n    first subject\n\n";
+		let header2 = "commit 1111111111111111111111111111111111111111\nAuthor: B <b@b.c>\nDate:   \
+		               Mon Dec 21 11:00:00 2026 +0000\n\n    second subject\n";
+		// Each case's tail continues the last committed commit (its next
+		// `--name-status` file line, or a body paragraph after a blank line).
+		let cases = [
+			(
+				"git log --name-status",
+				format!("{commit1}{header2}\n"),
+				"M\tfirst_tail.rs\n",
+				"first_tail.rs",
+				"M\tsecond_tail.rs\n",
+				"second_tail.rs",
+			),
+			(
+				"git log",
+				format!("{commit1}{header2}"),
+				"\n    tail-only body paragraph\n",
+				"tail-only body paragraph",
+				"\n    replacement tail paragraph\n",
+				"replacement tail paragraph",
+			),
+		];
+		for (cmd, committed_raw, tail_raw, tail_marker, tail2_raw, tail2_marker) in cases {
+			let committed_lines = testing::lines(&committed_raw);
+			let tail_lines = testing::lines(tail_raw);
+			let all_raw = format!("{committed_raw}{tail_raw}");
+			let mut all_lines = committed_lines.clone();
+			all_lines.extend(tail_lines.iter().cloned());
+			assert_eq!(testing::lines(&all_raw), all_lines);
+			let batch = testing::view(lens(cmd).expect("recognized"), &all_raw, 0).expect("batch");
+
+			let mut l = lens(cmd).expect("recognized");
+			for line in &committed_lines {
+				l.line(line);
+			}
+			l.tail(tail_lines.clone());
+			assert!(l.dirty());
+			let live = l.view().expect("live view");
+			assert!(live.to_string().contains(tail_marker), "{cmd}: {live}");
+			assert_eq!(live, batch, "{cmd}: live view must match batch with tail");
+
+			// Replacing `tail` must refresh the cached live view.
+			let tail2_lines = testing::lines(tail2_raw);
+			l.tail(tail2_lines);
+			assert!(l.dirty());
+			let live2 = l.view().expect("live view after tail replacement");
+			assert!(live2.to_string().contains(tail2_marker), "{cmd}: {live2}");
+			assert!(!live2.to_string().contains(tail_marker), "{cmd}: old tail still present");
+			let batch2 = testing::view(
+				lens(cmd).expect("recognized"),
+				&format!("{committed_raw}{tail2_raw}"),
+				0,
+			)
+			.expect("batch2");
+			assert_eq!(live2, batch2, "{cmd}: replaced tail must match batch");
+
+			// Once those lines arrive via `line` and `tail` clears, nothing
+			// from the tail is duplicated.
+			for line in &tail_lines {
+				l.line(line);
+			}
+			l.tail(Vec::new());
+			assert_eq!(l.view(), Some(batch.clone()), "{cmd}: after committing tail lines");
+			l.finish(0);
+			assert_eq!(l.view(), Some(batch), "{cmd}: after finish");
+		}
+	}
+
+	#[test]
+	fn name_status_links_rename_destination_with_spaces() {
+		let commit = "commit 39857c8d39857c8d39857c8d39857c8d39857c8d\nAuthor: A <a@b.c>\nDate:   \
+		              Mon Dec 21 10:00:00 2026 +0000\n\n    subject\n\n";
+		for (line, dest) in [
+			("R100\tsrc/old name.txt\tsrc/new name v2.txt", "src/new name v2.txt"),
+			("R100\tsrc/old name.txt\tdst/new dir/file name.txt", "dst/new dir/file name.txt"),
+			("C100\told name.txt\tcopied file.txt", "copied file.txt"),
+			("R100\tsrc/old name.txt\tdest/copied file.txt", "dest/copied file.txt"),
+		] {
+			let out = format!("{commit}{line}\n");
+			let screen_lines = testing::lines(&out);
+			let status_line = screen_lines
+				.iter()
+				.find(|l| l.text.starts_with(['R', 'C']))
+				.expect("status line");
+			assert!(!status_line.text.contains('\t'), "Screen expanded tabs: {status_line:?}");
+			let node = view("git show --name-status", &out);
+			let items = testing::find(&node, "item");
+			assert_eq!(items.len(), 1, "{line}");
+			assert_eq!(items[0]["p"]["label"][0]["t"], dest, "{line}: {}", status_line.text);
+			assert_eq!(
+				items[0]["p"]["label"][0]["href"],
+				format!("file:///work/stencil/{}", dest.replace(' ', "%20")),
+				"{line}"
+			);
+		}
+		// A literal tab still separates source and destination.
+		let item = name_status("R100\told name.txt\tnew name v2.txt", None).expect("rename item");
+		let node = build::list(vec![item]);
+		assert_eq!(testing::find(&node, "item")[0]["p"]["label"][0]["t"], "new name v2.txt");
+	}
+
+	#[test]
+	fn blame_numeric_author_parse_keeps_date() {
+		let cases = [
+			(
+				"510ab76 src/old name.txt (Studio 54 Films 2026-12-24 15:27:07 +0800 1) line1",
+				"Studio 54 Films",
+				"2026-12-24 15:27:07 +0800",
+				1,
+			),
+			(
+				"510ab76 src/old name.txt (Studio 54 Films 1 second ago           1) line1",
+				"Studio 54 Films",
+				"1 second ago",
+				1,
+			),
+			(
+				"510ab76 src/old name.txt (Studio 54 Films 3 months ago           2) line2",
+				"Studio 54 Films",
+				"3 months ago",
+				2,
+			),
+			(
+				"510ab76 src/old name.txt (Studio 54 Films 1766544427 3) line3",
+				"Studio 54 Films",
+				"1766544427",
+				3,
+			),
+			("510ab76 src/old name.txt (<a@b> 2 days ago 4) four", "<a@b>", "2 days ago", 4),
+			(
+				"510ab76 src/old name.txt (can1357 2026-09-28 07:48:33 +0200 5) five",
+				"can1357",
+				"2026-09-28 07:48:33 +0200",
+				5,
+			),
+		];
+		for (text, author, date, number) in cases {
+			let line = BlameLine::parse(text).expect("blame line");
+			assert_eq!((line.author, line.date, line.line), (author, date, number), "{text}");
+		}
+		assert!(epoch("2026-12-24 15:27:07 +0800").is_some());
+	}
+
+	#[test]
+	fn blame_numeric_author_view_keeps_full_name() {
+		let blame = "510ab7600123456789abcdef0123456789abcdef src/old name.txt (Studio 54 Films \
+		             2026-12-24 15:27:07 +0800 1) line1\n510ab7600123456789abcdef0123456789abcdef \
+		             src/old name.txt (Studio 54 Films 2026-12-24 15:27:07 +0800 2) \
+		             line2\n9f8e7d620123456789abcdef0123456789abcdef src/old name.txt (Studio 54 \
+		             Films 1 second ago           3) line3\n";
+		let node = view("git blame src/old name.txt", blame);
+		let rows = rows(&node);
+		assert_eq!(rows.len(), 3);
+		assert!(cell(&rows[0], "commit").contains("Studio 54 Films"), "{}", cell(&rows[0], "commit"));
+		let age = cell(&rows[0], "age");
+		assert!(!age.is_empty() && !age.contains("Films") && !age.contains("2026-12-24"), "{age}");
+		assert!(cell(&rows[1], "commit").is_empty());
+		assert_eq!(cell(&rows[2], "commit"), "9f8e7d62 Studio 54 Films");
+		assert_eq!(cell(&rows[2], "age"), "1 second ago");
+	}
+
+	#[test]
+	fn name_status_rename_tab_gaps_keep_destination_with_spaces() {
+		let commit = "commit 39857c8d39857c8d39857c8d39857c8d39857c8d\nAuthor: A <a@b.c>\nDate:   \
+		              Mon Dec 21 10:00:00 2026 +0000\n\n    subject\n\n";
+		for (line, dest) in [
+			("R100\tsrc/old doc.txt\tREADME.md", "README.md"),
+			("R100\tsrc/中 a.txt\tdst.txt", "dst.txt"),
+			("R100\tsrc/é a.txt\tdst.txt", "dst.txt"),
+			("R100\tsrc/docs/my file.txt\tdest/new name.md", "dest/new name.md"),
+			("R100\tsrc/my  project\tdst.txt", "dst.txt"),
+			("R100\ta/b.txt project\tREADME.md", "README.md"),
+			("R100\tsrc/report.txt  backup/Makefile\tdst/new.txt", "dst/new.txt"),
+			("R100\tsrc/report.txt  backup/Makefile\tMakefile", "Makefile"),
+			("R100\tsrc/aa/file.txt old files/Dockerfile\tLICENSE", "LICENSE"),
+			("R100\tsrc/backup/v1.0 snapshots/Dockerfile\tLICENSE", "LICENSE"),
+			("R100\tsrc/report.txt  backup/Dockerfile\t.env", ".env"),
+			("R100\tsrc/my dir/temp dirs/Makefile\tNOTICE", "NOTICE"),
+			("C100\tsrc/my dir/temp dirs/Dockerfile\tcopied.txt", "copied.txt"),
+			("R100\tsrc/my  proj\tLICENSE", "LICENSE"),
+			("R100\tsrc/abc def\tMakefile", "Makefile"),
+			("R100\tsrc/old dir/Makefile\tNOTICE", "NOTICE"),
+			("R100\tsrc/new dir/Makefile\tdst4.txt", "dst4.txt"),
+			("R100\tsrc/abcdefg.txt project\tLICENSE2", "LICENSE2"),
+			("R100\tsrc/my project\tdocs/new file.txt", "docs/new file.txt"),
+			("R100\tsrc/my  project/main.rs\tdst.txt", "dst.txt"),
+			("C100\tsrc/my  project/main.rs\tcopied.txt", "copied.txt"),
+			("R100\tsrc/my  project/main.rs\t.env", ".env"),
+			("R100\tsrc/my  project/main.rs\tDockerfile", "Dockerfile"),
+			("R100\tsrc/my  project/Makefile\tNOTICE", "NOTICE"),
+			("R100\tsrc/my  project/LICENSE\tdst.txt", "dst.txt"),
+			("R100\tsrc/my  project/.gitignore\tNOTICE", "NOTICE"),
+			("R100\tsrc/my dir/file.txt\t.gitignore", ".gitignore"),
+			("R100\tsrc/my dir/file.txt\t.env", ".env"),
+		] {
+			let out = format!("{commit}{line}\n");
+			let node = view("git show --name-status", &out);
+			let items = testing::find(&node, "item");
+			assert_eq!(items.len(), 1, "{line}");
+			assert_eq!(items[0]["p"]["label"][0]["t"], dest, "{line}");
+			let href = items[0]["p"]["label"][0]["href"]
+				.as_str()
+				.unwrap_or_default();
+			assert!(
+				href.starts_with("file:///work/stencil/") && !href.contains(' '),
+				"{line}: {href}"
+			);
+			if dest.is_ascii() && !dest.contains(' ') {
+				assert_eq!(href, format!("file:///work/stencil/{dest}"), "{line}");
+			}
+		}
+	}
+
+	#[test]
+	fn blame_multiline_and_raw_dates_keep_full_author() {
+		let cases = [
+			(
+				"510ab76 src/old name.txt (Alice 1 year, 2 months ago 1) line1",
+				"Alice",
+				"1 year, 2 months ago",
+				1,
+			),
+			(
+				"510ab76 src/old name.txt (Studio 54 Films 1 year, 2 months ago 2) x",
+				"Studio 54 Films",
+				"1 year, 2 months ago",
+				2,
+			),
+			("510ab76 src/old name.txt (Alice 1760925600 +0800 3) x", "Alice", "1760925600 +0800", 3),
+			(
+				"510ab76 src/old name.txt (Studio 54 Films 1760925600 +0800 4) x",
+				"Studio 54 Films",
+				"1760925600 +0800",
+				4,
+			),
+			("510ab76 src/old name.txt (Alice 2026-12-24 5) x", "Alice", "2026-12-24", 5),
+			(
+				"510ab76 src/old name.txt (Alice 2026-12-24T15:27:07+08:00 6) x",
+				"Alice",
+				"2026-12-24T15:27:07+08:00",
+				6,
+			),
+			(
+				"510ab76 src/old name.txt (Alice Thu, 24 Dec 2026 15:27:07 +0800 7) x",
+				"Alice",
+				"Thu, 24 Dec 2026 15:27:07 +0800",
+				7,
+			),
+		];
+		for (text, author, date, number) in cases {
+			let line = BlameLine::parse(text).expect("blame line");
+			assert_eq!((line.author, line.date, line.line), (author, date, number), "{text}");
+		}
+
+		let blame = "510ab7600123456789abcdef0123456789abcdef src/old name.txt (Alice 1 year, 2 \
+		             months ago 1) line1\n";
+		let node = view("git blame src/old name.txt", blame);
+		let rows = rows(&node);
+		assert_eq!(rows.len(), 1);
+		let commit = cell(&rows[0], "commit");
+		assert!(commit.ends_with(" Alice"), "{commit}");
+		assert_eq!(cell(&rows[0], "age"), "1 year, 2 months ago");
+	}
+
+	#[test]
+	fn blame_slash_ctime_and_custom_dates_keep_author_and_date() {
+		let cases = [
+			("c84588c src/a.txt (Alice 2026/12/24 1) x", "Alice", "2026/12/24", 1),
+			("c84588c src/a.txt (Studio 54 Films 2026/12/24 2) x", "Studio 54 Films", "2026/12/24", 2),
+			("4e54660 src/a.txt (Alice Wed 20:51 4) line", "Alice Wed", "20:51", 4),
+			(
+				"4e54660 src/a.txt (Studio 54 Films Thu Dec 24 16:51:31 2026 +0800 5) x",
+				"Studio 54 Films",
+				"Thu Dec 24 16:51:31 2026 +0800",
+				5,
+			),
+			(
+				"4e54660 src/a.txt (Alice Thu Dec 24 16:51:31 2026 6) x",
+				"Alice",
+				"Thu Dec 24 16:51:31 2026",
+				6,
+			),
+		];
+		for (text, author, date, number) in cases {
+			let line = BlameLine::parse(text).expect("blame line");
+			assert_eq!((line.author, line.date, line.line), (author, date, number), "{text}");
+		}
+
+		let blame = "c84588c0123456789abcdef0123456789abcdef src/a.txt (Alice 2026/12/24 1) line 0\n";
+		let node = view("git blame --date=format:%Y/%m/%d src/a.txt", blame);
+		let rows = rows(&node);
+		assert_eq!(rows.len(), 1);
+		let commit = cell(&rows[0], "commit");
+		assert!(commit.ends_with(" Alice"), "{commit}");
+		assert_eq!(cell(&rows[0], "age"), "2026/12/24");
+	}
+
 	#[test]
 	fn age_tones_follow_recency() {
 		assert_eq!(age_tone(86_400), "accent");
 		assert_eq!(age_tone(800 * 86_400), "muted");
 	}
+	// BEGIN TMP_STRESS
+	#[test]
+	#[ignore = "temporary verification stress harness"]
+	fn tmp_rename_stress() {
+		struct Rng(u64);
+		impl Rng {
+			fn next(&mut self) -> u64 {
+				let mut x = self.0;
+				x ^= x << 13;
+				x ^= x >> 7;
+				x ^= x << 17;
+				self.0 = x;
+				x
+			}
+			fn below(&mut self, n: usize) -> usize {
+				(self.next() % n as u64) as usize
+			}
+		}
+		fn mkword(rng: &mut Rng) -> String {
+			let words = [
+				"main", "index", "README", "report", "file", "doc", "test", "old", "new", "my",
+				"project", "backup", "name", "data", "notes", "v1.2", "2024", "ab", "longername",
+			];
+			let exts = [".txt", ".rs", ".md", "", ".go", ".json"];
+			let mut w = words[rng.below(words.len())].to_string();
+			if rng.below(3) == 0 {
+				w.push('_');
+				w.push_str(words[rng.below(words.len())]);
+			}
+			w.push_str(exts[rng.below(exts.len())]);
+			w
+		}
+		fn gen_case(rng: &mut Rng, kind: usize) -> (String, String) {
+			let st = if rng.below(4) == 0 { "C100" } else { "R100" };
+			let nseg = 1 + rng.below(4);
+			let mut segs = Vec::new();
+			for _ in 0..nseg {
+				let nw = match kind {
+					0 | 4 => {
+						if rng.below(2) == 0 {
+							2
+						} else {
+							1
+						}
+					},
+					_ => {
+						if rng.below(3) == 0 {
+							2 + rng.below(2)
+						} else {
+							1
+						}
+					},
+				};
+				let mut parts = Vec::new();
+				for _ in 0..nw {
+					parts.push(mkword(rng));
+				}
+				let sep = if rng.below(5) == 0 { "  " } else { " " };
+				segs.push(parts.join(sep));
+			}
+			let mut src = segs.join("/");
+			if kind == 4 {
+				let cjk = ["src/日本語 フォルダ", "src/中 文", "docs/中文 目录"];
+				src = format!("{}/{}", cjk[rng.below(cjk.len())], mkword(rng));
+			}
+			let dst = match kind {
+				0 | 2 | 4 => {
+					let mut d = mkword(rng);
+					if rng.below(3) == 0 {
+						d = format!("dst/{d}");
+					}
+					d
+				},
+				_ => {
+					let nw = 2 + rng.below(2);
+					let mut ws = Vec::new();
+					for _ in 0..nw {
+						ws.push(mkword(rng));
+					}
+					let mut d = ws.join(" ");
+					if rng.below(2) == 0 {
+						d = format!("dst/{d}");
+					}
+					d
+				},
+			};
+			(format!("{st}\t{src}\t{dst}"), dst)
+		}
+
+		let mut cases: Vec<(String, String)> = Vec::new();
+		let mut seed = 0x1234_5678_9abc_def1u64;
+		for kind in 0..5 {
+			let mut rng = Rng(seed + kind as u64 * 0x9e37_79b9);
+			seed = rng.next();
+			for _ in 0..200_000 {
+				cases.push(gen_case(&mut rng, kind));
+			}
+		}
+		// Systematic fixed-vocab single-word destination grid (250k cases).
+		{
+			let prefixes = [
+				"src/old big.txt",
+				"src/My Document File",
+				"src/my  project dir",
+				"src/a   b",
+				"src/old big.txt dir",
+				"src/report.txt  backup",
+				"src/my dir/temp dirs",
+				"src/backup/v1.0 snapshots",
+				"src/aa/file.txt old files",
+				"src/my  project",
+			];
+			let tails = [
+				"file.txt", "Makefile", "Dockerfile", "dst.txt", "LICENSE", ".env", "README.md",
+				"main.rs", "NOTICE",
+			];
+			let mut idx = 0usize;
+			for p in prefixes {
+				for f in tails {
+					for dst in tails {
+						idx += 1;
+						let st = if idx % 7 == 0 { "C100" } else { "R100" };
+						cases.push((format!("{st}\t{p}/{f}\t{dst}"), dst.to_string()));
+						for d2 in ["dst/new.txt", "new name.txt"] {
+							cases.push((format!("{st}\t{p}/{f}\t{d2}"), d2.to_string()));
+						}
+					}
+				}
+			}
+		}
+
+		let total = cases.len();
+		let mode = std::env::var("PROBE_MODE").unwrap_or_else(|_| "compare".to_string());
+		let mut labels: Vec<String> = Vec::with_capacity(total);
+		for chunk in cases.chunks(10_000) {
+			let mut ansi = String::new();
+			for (raw, _) in chunk {
+				ansi.push_str(raw);
+				ansi.push('\n');
+			}
+			let screen_lines = testing::lines(&ansi);
+			let status_lines: Vec<_> = screen_lines
+				.iter()
+				.filter(|l| l.text.starts_with("R100") || l.text.starts_with("C100"))
+				.collect();
+			assert_eq!(status_lines.len(), chunk.len(), "every case resolved to one Screen line");
+			for l in status_lines {
+				let item = name_status(&l.text, None).expect("rename item");
+				let t = item.label[0]["t"]
+					.as_str()
+					.unwrap_or("")
+					.to_owned();
+				labels.push(t);
+			}
+		}
+		assert_eq!(labels.len(), total);
+
+		if mode == "emit" {
+			let path = std::env::var("PROBE_OUT").expect("PROBE_OUT");
+			let mut out = String::with_capacity(total * 16);
+			for l in &labels {
+				out.push_str(l);
+				out.push('\n');
+			}
+			std::fs::write(&path, out).expect("write base labels");
+			println!("EMIT base_ok unknown here, wrote {total} labels");
+		} else {
+			let path = std::env::var("PROBE_OUT").expect("PROBE_OUT");
+			let text = std::fs::read_to_string(&path).expect("read base labels");
+			let base: Vec<&str> = text.lines().collect();
+			assert_eq!(base.len(), total, "base label count matches");
+			let mut base_ok = 0usize;
+			let mut new_ok = 0usize;
+			let mut reg = 0usize;
+			let mut fix = 0usize;
+			let mut bw_over = 0usize;
+			let mut reg_ex: Vec<String> = Vec::new();
+			for (i, ((raw, dst), new_l)) in cases.iter().zip(labels.iter()).enumerate() {
+				let b = base[i];
+				let b_ok = b == dst.as_str();
+				let n_ok = new_l == dst;
+				if b_ok {
+					base_ok += 1;
+				}
+				if n_ok {
+					new_ok += 1;
+				}
+				if b_ok && new_l != b {
+					reg += 1;
+					if reg_ex.len() < 10 {
+						reg_ex.push(format!("line={raw:?} want={dst:?} base={b:?} new={new_l:?}"));
+					}
+				}
+				if !b_ok && n_ok {
+					fix += 1;
+				}
+				if !b_ok && new_l != b && !n_ok {
+					bw_over += 1;
+				}
+			}
+			println!(
+				"STRESS RESULT total={total} base_ok={base_ok} new_ok={new_ok} reg_vs_base={reg} fixes={fix} bw_wrong_overrides={bw_over}"
+			);
+			assert_eq!(reg, 0, "base-correct regressions: {reg_ex:?}");
+		}
+	}
+	// END TMP_STRESS
 }
