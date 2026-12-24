@@ -1,1 +1,154 @@
-bmFtZTogdmVyaWZ5LXJldmlldwoKb246CiAgcHVzaDoKICAgIGJyYW5jaGVzOgogICAgICAtIGNpL3ZlcmlmeS1yZXZpZXcKCnBlcm1pc3Npb25zOgogIGNvbnRlbnRzOiB3cml0ZQoKZW52OgogIENBUkdPX1RFUk1fQ09MT1I6IG5ldmVyCgpkZWZhdWx0czoKICBydW46CiAgICBzaGVsbDogYmFzaAoKam9iczoKICBwbGFuOgogICAgcnVucy1vbjogdWJ1bnR1LTI0LjA0CiAgICBvdXRwdXRzOgogICAgICBtYXRyaXg6ICR7eyBzdGVwcy5tLm91dHB1dHMubSB9fQogICAgc3RlcHM6CiAgICAgIC0gdXNlczogYWN0aW9ucy9jaGVja291dEBkMjM0NDFhNDhlNTE2YjZjMzRhZWE0ZmE0MTU1MWEzMGUzMGFmODAzCiAgICAgIC0gaWQ6IG0KICAgICAgICBydW46IGVjaG8gIm09JChqcSAtYyAuIGNpLXZlcmlmeS5qc29uKSIgPj4gIiRHSVRIVUJfT1VUUFVUIgoKICBydW46CiAgICBuZWVkczogcGxhbgogICAgcnVucy1vbjogdWJ1bnR1LTI0LjA0CiAgICB0aW1lb3V0LW1pbnV0ZXM6IDYwCiAgICBzdHJhdGVneToKICAgICAgZmFpbC1mYXN0OiBmYWxzZQogICAgICBtYXgtcGFyYWxsZWw6IDE2CiAgICAgIG1hdHJpeDogJHt7IGZyb21KU09OKG5lZWRzLnBsYW4ub3V0cHV0cy5tYXRyaXgpIH19CiAgICBzdGVwczoKICAgICAgLSB1c2VzOiBhY3Rpb25zL2NoZWNrb3V0QGQyMzQ0MWE0OGU1MTZiNmMzNGFlYTRmYTQxNTUxYTMwZTMwYWY4MDMKICAgICAgICB3aXRoOgogICAgICAgICAgcmVmOiAke3sgbWF0cml4LnJlZiB9fQoKICAgICAgLSBuYW1lOiBSdXN0IHRvb2xjaGFpbiBhbmQgTGludXggZGVwcwogICAgICAgIGlmOiAke3sgbWF0cml4LmtpbmQgPT0gJ2xlbnMnIHx8IG1hdHJpeC5raW5kID09ICdycy1zZGsnIH19CiAgICAgICAgcnVuOiB8CiAgICAgICAgICBydXN0dXAgdG9vbGNoYWluIGluc3RhbGwgbmlnaHRseS0yMDI2LTEyLTEzIC0tcHJvZmlsZSBtaW5pbWFsIC0tY29tcG9uZW50IGNsaXBweSxydXN0Zm10CiAgICAgICAgICBydXN0dXAgZGVmYXVsdCBuaWdodGx5LTIwMjYtMTItMTMKICAgICAgICAgIHN1ZG8gYXB0LWdldCB1cGRhdGUKICAgICAgICAgIHN1ZG8gYXB0LWdldCBpbnN0YWxsIC15IC0tbm8taW5zdGFsbC1yZWNvbW1lbmRzIG1vbGQgbWVzYS12dWxrYW4tZHJpdmVycyBsaWJ2dWxrYW4xIGxpYmVnbDEgbGliZWdsLW1lc2EwIGxpYmdsMS1tZXNhLWRyaSBmb250cy1kZWphdnUtY29yZSBqcQogICAgICAgICAgZWNobyAnQ09NUElMRVJfUEFUSD0vdXNyL2xpYmV4ZWMvbW9sZCcgPj4gIiRHSVRIVUJfRU5WIgoKICAgICAgLSB1c2VzOiB0YWlraS1lL2luc3RhbGwtYWN0aW9uQDhlYzI1ZDZjYTRkZThjYjZjODI2MWFmODM3N2E5YjliYWI0ZmExMTIKICAgICAgICBpZjogJHt7IG1hdHJpeC5raW5kID09ICdsZW5zJyB8fCBtYXRyaXgua2luZCA9PSAncnMtc2RrJyB9fQogICAgICAgIHdpdGg6CiAgICAgICAgICB0b29sOiBqdXN0CiAgICAgICAgICBmYWxsYmFjazogbm9uZQoKICAgICAgLSBuYW1lOiBGb3JtYXQgUnVzdCBmaWxlcwogICAgICAgIGlmOiAke3sgbWF0cml4LmtpbmQgPT0gJ2xlbnMnIHx8IG1hdHJpeC5raW5kID09ICdycy1zZGsnIH19CiAgICAgICAgcnVuOiB8CiAgICAgICAgICBydXN0Zm10IC0tZWRpdGlvbiAyMDI0IC0tY29uZmlnIHNraXBfY2hpbGRyZW49dHJ1ZSAke3sgbWF0cml4LmZpbGVzIH19CiAgICAgICAgICBpZiAhIGdpdCBkaWZmIC0tcXVpZXQ7IHRoZW4KICAgICAgICAgICAgZ2l0IGNvbmZpZyB1c2VyLm5hbWUgImNpLXZlcmlmeSIKICAgICAgICAgICAgZ2l0IGNvbmZpZyB1c2VyLmVtYWlsICJjaS12ZXJpZnlAdXNlcnMubm9yZXBseS5naXRodWIuY29tIgogICAgICAgICAgICBnaXQgYWRkICR7eyBtYXRyaXguZmlsZXMgfX0KICAgICAgICAgICAgZ2l0IGNvbW1pdCAtbSAic3R5bGU6IHJ1c3RmbXQiCiAgICAgICAgICAgIGdpdCBwdXNoIG9yaWdpbiAiSEVBRDoke3sgbWF0cml4LnJlZiB9fSIKICAgICAgICAgIGZpCgogICAgICAtIG5hbWU6IFZlcmlmeSBsZW5zIGNyYXRlCiAgICAgICAgaWY6ICR7eyBtYXRyaXgua2luZCA9PSAnbGVucycgfX0KICAgICAgICBydW46IHwKICAgICAgICAgIGp1c3QgYXNzZXRzCiAgICAgICAgICBjYXJnbyBjbGlwcHkgLXAgdGVybi1sZW5zIC0tYWxsLXRhcmdldHMgLS1sb2NrZWQgLS1tZXNzYWdlLWZvcm1hdCBzaG9ydCAyPiYxIHwgdGVlIGNsaXBweS5sb2cKICAgICAgICAgIGlmIGdyZXAgLUUgIndhcm5pbmd8ZXJyb3IiIGNsaXBweS5sb2cgfCBncmVwIC1FICJnaXRfaGlzdG9yeVwucnN8bmV0XC5ycyI7IHRoZW4KICAgICAgICAgICAgZWNobyAid2FybmluZ3MgaW4gY2hhbmdlZCBsZW5zIGZpbGUiCiAgICAgICAgICAgIGV4aXQgMQogICAgICAgICAgZmkKICAgICAgICAgIGNhcmdvIHRlc3QgLXAgdGVybi1sZW5zIC0tbG9ja2VkIC0tIC0tdGVzdC10aHJlYWRzPTQKCiAgICAgIC0gbmFtZTogVmVyaWZ5IFJ1c3QgU0RLIGFuZCBwbHVnaW4ga2l0dHkKICAgICAgICBpZjogJHt7IG1hdHJpeC5raW5kID09ICdycy1zZGsnIH19CiAgICAgICAgcnVuOiB8CiAgICAgICAgICBqdXN0IGFzc2V0cwogICAgICAgICAgY2FyZ28gdGVzdCAtcCB0ZXJuLXNkayAtLWxvY2tlZAogICAgICAgICAgY2FyZ28gdGVzdCAtLWRvYyAtcCB0ZXJuLXNkayAtLWxvY2tlZAogICAgICAgICAgY2FyZ28gY2xpcHB5IC1wIHRlcm4tc2RrIC0tYWxsLXRhcmdldHMgLS1sb2NrZWQgLS1tZXNzYWdlLWZvcm1hdCBzaG9ydCAyPiYxIHwgdGVlIGNsaXBweS1zZGsubG9nCiAgICAgICAgICBpZiBncmVwIC1FICJ3YXJuaW5nfGVycm9yIiBjbGlwcHktc2RrLmxvZyB8IGdyZXAgLUUgInNyYy9rZXlzXC5yc3xrZXlzX2tpdHR5XC5ycyI7IHRoZW4KICAgICAgICAgICAgZWNobyAid2FybmluZ3MgaW4gc2RrIGtleXMiCiAgICAgICAgICAgIGV4aXQgMQogICAgICAgICAgZmkKICAgICAgICAgIGNhcmdvIHRlc3QgLXAgdGVybi1wbHVnaW5zIC0tbGliIC0tbG9ja2VkIGtpdHR5CgogICAgICAtIHVzZXM6IGFzdHJhbC1zaC9zZXR1cC11dkB2NQogICAgICAgIGlmOiAke3sgbWF0cml4LmtpbmQgPT0gJ3B5JyB9fQoKICAgICAgLSBuYW1lOiBWZXJpZnkgUHl0aG9uIFNESwogICAgICAgIGlmOiAke3sgbWF0cml4LmtpbmQgPT0gJ3B5JyB9fQogICAgICAgIHJ1bjogfAogICAgICAgICAgY2Qgc2RrL3B5dGhvbgogICAgICAgICAgdXZ4IHJ1ZmYgZm9ybWF0ICR7eyBtYXRyaXguZmlsZXMgfX0KICAgICAgICAgIGlmICEgZ2l0IGRpZmYgLS1xdWlldDsgdGhlbgogICAgICAgICAgICBnaXQgY29uZmlnIHVzZXIubmFtZSAiY2ktdmVyaWZ5IgogICAgICAgICAgICBnaXQgY29uZmlnIHVzZXIuZW1haWwgImNpLXZlcmlmeUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20iCiAgICAgICAgICAgIGdpdCBhZGQgJHt7IG1hdHJpeC5maWxlcyB9fQogICAgICAgICAgICBnaXQgY29tbWl0IC1tICJzdHlsZTogcnVmZiBmb3JtYXQiCiAgICAgICAgICAgIGdpdCBwdXNoIG9yaWdpbiAiSEVBRDoke3sgbWF0cml4LnJlZiB9fSIKICAgICAgICAgIGZpCiAgICAgICAgICB1dnggcnVmZiBmb3JtYXQgLS1jaGVjayBzcmMgdGVzdHMKICAgICAgICAgIHV2eCBydWZmIGNoZWNrIHNyYyB0ZXN0cwogICAgICAgICAgdXZ4IG15cHkgc3JjCiAgICAgICAgICB1diBydW4gLS1sb2NrZWQgcHl0ZXN0IC1xCgogICAgICAtIHVzZXM6IG92ZW4tc2gvc2V0dXAtYnVuQDBjNTA3N2U1MTQxOTg2ODYxOGFlYWE1ZmU4MDE5YzYyNDIxODU3ZDYKICAgICAgICBpZjogJHt7IG1hdHJpeC5raW5kID09ICd0cycgfHwgbWF0cml4LmtpbmQgPT0gJ2NsJyB9fQogICAgICAgIHdpdGg6CiAgICAgICAgICBidW4tdmVyc2lvbjogMS40LjUKCiAgICAgIC0gbmFtZTogVmVyaWZ5IFR5cGVTY3JpcHQgU0RLCiAgICAgICAgaWY6ICR7eyBtYXRyaXgua2luZCA9PSAndHMnIH19CiAgICAgICAgcnVuOiB8CiAgICAgICAgICBidW4gaW5zdGFsbCAtLWZyb3plbi1sb2NrZmlsZQogICAgICAgICAgYnVuIHggb3hmbXQgLS13cml0ZSAke3sgbWF0cml4LmZpbGVzIH19CiAgICAgICAgICBpZiAhIGdpdCBkaWZmIC0tcXVpZXQ7IHRoZW4KICAgICAgICAgICAgZ2l0IGNvbmZpZyB1c2VyLm5hbWUgImNpLXZlcmlmeSIKICAgICAgICAgICAgZ2l0IGNvbmZpZyB1c2VyLmVtYWlsICJjaS12ZXJpZnlAdXNlcnMubm9yZXBseS5naXRodWIuY29tIgogICAgICAgICAgICBnaXQgYWRkICR7eyBtYXRyaXguZmlsZXMgfX0KICAgICAgICAgICAgZ2l0IGNvbW1pdCAtbSAic3R5bGU6IG94Zm10IgogICAgICAgICAgICBnaXQgcHVzaCBvcmlnaW4gIkhFQUQ6JHt7IG1hdHJpeC5yZWYgfX0iCiAgICAgICAgICBmaQogICAgICAgICAgYnVuIHggb3hmbXQgLS1jaGVjayAke3sgbWF0cml4LmZpbGVzIH19CiAgICAgICAgICBidW4geCBveGxpbnQgLS1kaXNhYmxlLW5lc3RlZC1jb25maWcgJHt7IG1hdHJpeC5maWxlcyB9fQogICAgICAgICAgY2Qgc2RrL3R5cGVzY3JpcHQKICAgICAgICAgIGJ1biBydW4gdHlwZWNoZWNrCiAgICAgICAgICBidW4gdGVzdAoKICAgICAgLSB1c2VzOiBhY3Rpb25zL3NldHVwLWdvQGQ4Y2JiODA0NWQ3ZjQzNzA2YjkxNzdjY2ViMzZjMWY5MWE2NjQ0ZDUKICAgICAgICBpZjogJHt7IG1hdHJpeC5raW5kID09ICdnbycgfX0KICAgICAgICB3aXRoOgogICAgICAgICAgZ28tdmVyc2lvbi1maWxlOiBzZGsvZ28vdGVybi9nby5tb2QKICAgICAgICAgIGNhY2hlOiBmYWxzZQoKICAgICAgLSBuYW1lOiBWZXJpZnkgR28gU0RLCiAgICAgICAgaWY6ICR7eyBtYXRyaXgua2luZCA9PSAnZ28nIH19CiAgICAgICAgcnVuOiB8CiAgICAgICAgICBjZCBzZGsvZ28vdGVybgogICAgICAgICAgZ28gdGVzdCAuLy4uLgogICAgICAgICAgZ28gdGVzdCAtcmFjZSAuLy4uLgogICAgICAgICAgZ28gdmV0IC4vLi4uCiAgICAgICAgICBnb2ZtdCAtbCAuID4gL3RtcC9nb2ZtdC5vdXQKICAgICAgICAgIGNhdCAvdG1wL2dvZm10Lm91dAogICAgICAgICAgdGVzdCAhIC1zIC90bXAvZ29mbXQub3V0CgogICAgICAtIG5hbWU6IFZhbGlkYXRlIGNoYW5nZWxvZwogICAgICAgIGlmOiAke3sgbWF0cml4LmtpbmQgPT0gJ2NsJyB9fQogICAgICAgIHJ1bjogYnVuIHRvb2xzL2J1aWxkL2NoYW5nZWxvZy50cyBmaXggLS1jaGVjayAtLXNpbmNlIEhFQUR+MQo=
+name: verify-review
+
+on:
+  push:
+    branches:
+      - ci/verify-review
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: never
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.m.outputs.m }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - id: m
+        run: echo "m=$(jq -c . ci-verify.json)" >> "$GITHUB_OUTPUT"
+
+  run:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 16
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ matrix.ref }}
+
+      - name: Rust toolchain and Linux deps
+        if: ${{ matrix.kind == 'lens' || matrix.kind == 'rs-sdk' }}
+        run: |
+          rustup toolchain install nightly-2026-12-13 --profile minimal --component clippy,rustfmt
+          rustup default nightly-2026-12-13
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends mold mesa-vulkan-drivers libvulkan1 libegl1 libegl-mesa0 libgl1-mesa-dri fonts-dejavu-core jq
+          echo 'COMPILER_PATH=/usr/libexec/mold' >> "$GITHUB_ENV"
+
+      - uses: taiki-e/install-action@8ec25d6ca4de8cb6c8261af8377a9b9bab4fa112
+        if: ${{ matrix.kind == 'lens' || matrix.kind == 'rs-sdk' }}
+        with:
+          tool: just
+          fallback: none
+
+      - name: Format Rust files
+        if: ${{ matrix.kind == 'lens' || matrix.kind == 'rs-sdk' }}
+        run: |
+          rustfmt --edition 2024 --config skip_children=true ${{ matrix.files }}
+          if ! git diff --quiet; then
+            git config user.name "ci-verify"
+            git config user.email "ci-verify@users.noreply.github.com"
+            git add ${{ matrix.files }}
+            git commit -m "style: rustfmt"
+            git push origin "HEAD:${{ matrix.ref }}"
+          fi
+
+      - name: Verify lens crate
+        if: ${{ matrix.kind == 'lens' }}
+        run: |
+          just assets
+          cargo clippy -p tern-lens --all-targets --locked --message-format short 2>&1 | tee clippy.log
+          if grep -E "warning|error" clippy.log | grep -E "git_history\.rs|net\.rs"; then
+            echo "warnings in changed lens file"
+            exit 1
+          fi
+          cargo test -p tern-lens --locked -- --test-threads=4
+
+      - name: Verify Rust SDK and plugin kitty
+        if: ${{ matrix.kind == 'rs-sdk' }}
+        run: |
+          just assets
+          cargo test -p tern-sdk --locked
+          cargo test --doc -p tern-sdk --locked
+          cargo clippy -p tern-sdk --all-targets --locked --message-format short 2>&1 | tee clippy-sdk.log
+          if grep -E "warning|error" clippy-sdk.log | grep -E "src/keys\.rs|keys_kitty\.rs"; then
+            echo "warnings in sdk keys"
+            exit 1
+          fi
+          cargo test -p tern-plugins --lib --locked kitty
+
+      - uses: astral-sh/setup-uv@v5
+        if: ${{ matrix.kind == 'py' }}
+
+      - name: Verify Python SDK
+        if: ${{ matrix.kind == 'py' }}
+        run: |
+          cd sdk/python
+          uvx ruff format ${{ matrix.files }}
+          if ! git diff --quiet; then
+            git config user.name "ci-verify"
+            git config user.email "ci-verify@users.noreply.github.com"
+            git add ${{ matrix.files }}
+            git commit -m "style: ruff format"
+            git push origin "HEAD:${{ matrix.ref }}"
+          fi
+          uvx ruff format --check src tests
+          uvx ruff check src tests
+          uvx mypy src
+          uv run --locked pytest -q
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        if: ${{ matrix.kind == 'ts' || matrix.kind == 'cl' }}
+        with:
+          bun-version: 1.4.5
+
+      - name: Verify TypeScript SDK
+        if: ${{ matrix.kind == 'ts' }}
+        run: |
+          bun install --frozen-lockfile
+          bun x oxfmt --write ${{ matrix.files }}
+          if ! git diff --quiet; then
+            git config user.name "ci-verify"
+            git config user.email "ci-verify@users.noreply.github.com"
+            git add ${{ matrix.files }}
+            git commit -m "style: oxfmt"
+            git push origin "HEAD:${{ matrix.ref }}"
+          fi
+          bun x oxfmt --check ${{ matrix.files }}
+          bun x oxlint --disable-nested-config ${{ matrix.files }}
+          cd sdk/typescript
+          bun run typecheck
+          bun test
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        if: ${{ matrix.kind == 'go' }}
+        with:
+          go-version-file: sdk/go/tern/go.mod
+          cache: false
+
+      - name: Verify Go SDK
+        if: ${{ matrix.kind == 'go' }}
+        run: |
+          cd sdk/go/tern
+          go test ./...
+          go test -race ./...
+          go vet ./...
+          gofmt -l . > /tmp/gofmt.out
+          cat /tmp/gofmt.out
+          test ! -s /tmp/gofmt.out
+
+      - name: Validate changelog
+        if: ${{ matrix.kind == 'cl' }}
+        run: bun tools/build/changelog.ts fix --check --since HEAD~1
