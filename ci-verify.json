@@ -17,6 +17,18 @@
       "kind": "cl",
       "ref": "fix/sdk-rs-wire-chunks",
       "files": ""
+    },
+    {
+      "name": "pr1445-lens",
+      "kind": "lens",
+      "ref": "fix/lens-curl-bundled-options",
+      "files": "app/tern-lens/src/net.rs"
+    },
+    {
+      "name": "cl1445",
+      "kind": "cl",
+      "ref": "fix/lens-curl-bundled-options",
+      "files": ""
     }
   ]
 }
